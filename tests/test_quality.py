@@ -51,6 +51,64 @@ def test_rank_with_recency_prefers_recent():
     assert ranked[0]["score"] > ranked[1]["score"]
 
 
+def _equal_rank_row(memory_id, accessed_at):
+    return {
+        "id": memory_id,
+        "content": f"fact {memory_id}",
+        "last_accessed_at": accessed_at,
+        "reinforcement_count": 1,
+        "importance": 0.5,
+    }
+
+
+def test_rank_position_spread_is_commensurate_with_recency():
+    """Retrieval rank must be able to outweigh a modest recency gap.
+
+    The old 1/(60+rank) term spanned only 0.00195 after weighting across a
+    20-hit overfetch, so recency (weight 0.30) always dominated.
+    """
+    module = _load_plugin()
+    provider = module.MongrelDBHermesMemoryProvider()
+    now = module._now_ms()
+    rows = [_equal_rank_row(i + 1, now) for i in range(20)]
+    ranked = provider._rank_with_recency(rows)
+    assert [row["id"] for row in ranked] == list(range(1, 21))
+    spread = ranked[0]["score"] - ranked[-1]["score"]
+    assert spread > 0.20, spread
+
+
+def test_rank_with_recency_keeps_top_hit_ahead_of_slightly_newer_tail():
+    module = _load_plugin()
+    provider = module.MongrelDBHermesMemoryProvider()
+    now = module._now_ms()
+    day_ms = 24 * 3600 * 1000
+    rows = [_equal_rank_row(i + 1, now) for i in range(20)]
+    rows[0]["last_accessed_at"] = now - day_ms
+    ranked = provider._rank_with_recency(rows)
+    assert ranked[0]["id"] == 1
+    assert ranked[0]["score"] > ranked[-1]["score"]
+
+
+def test_unranked_query_hits_ignore_scan_order():
+    """FM fallback queries are not relevance-ordered, so scan position is not a rank."""
+    module = _load_plugin()
+    provider = module.MongrelDBHermesMemoryProvider()
+    now = module._now_ms()
+    rows = [
+        _equal_rank_row(1, now - 90 * 24 * 3600 * 1000),
+        _equal_rank_row(2, now - 1 * 3600 * 1000),
+    ]
+    ranked = provider._rank_with_recency(rows, retrieval_ordered=False)
+    assert ranked[0]["id"] == 2
+    assert ranked[0]["score"] > ranked[1]["score"]
+    same_age = [
+        _equal_rank_row(1, now),
+        _equal_rank_row(2, now),
+    ]
+    tied = provider._rank_with_recency(same_age, retrieval_ordered=False)
+    assert tied[0]["score"] == tied[1]["score"]
+
+
 def test_looks_like_conflict_negation_flip():
     module = _load_plugin()
     provider = module.MongrelDBHermesMemoryProvider()
@@ -235,6 +293,9 @@ def test_update_schema_exposed():
 
 if __name__ == "__main__":
     test_rank_with_recency_prefers_recent()
+    test_rank_position_spread_is_commensurate_with_recency()
+    test_rank_with_recency_keeps_top_hit_ahead_of_slightly_newer_tail()
+    test_unranked_query_hits_ignore_scan_order()
     test_looks_like_conflict_negation_flip()
     test_annotate_conflicts_marks_pair()
     test_update_tool_patches_in_place()

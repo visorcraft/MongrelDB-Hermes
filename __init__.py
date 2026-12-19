@@ -1231,12 +1231,15 @@ JSON:"""
                     deleted += 1
         return deleted
 
-    def _rank_with_recency(self, rows: List[dict]) -> List[dict]:
+    def _rank_with_recency(
+        self, rows: List[dict], *, retrieval_ordered: bool = True
+    ) -> List[dict]:
         """Blend retrieval order with recency, reinforcement, and importance.
 
         MongrelDB already stores created_at / last_accessed_at (range-indexed).
         Hybrid search fuses ANN + sparse only; this post-sort uses those
-        timestamps as an additional ranking signal.
+        timestamps as an additional ranking signal. FM fallback queries are
+        not relevance-ordered, so callers pass retrieval_ordered=False.
         """
         if not rows:
             return rows
@@ -1244,7 +1247,10 @@ JSON:"""
         ranked = []
         for index, row in enumerate(rows):
             item = dict(row)
-            position = 1.0 / (60.0 + index + 1.0)
+            # Reciprocal rank on [0, 1]. Hybrid search already fused with RRF
+            # k=60; reusing that offset here collapsed rank into ~0.016, so the
+            # 0.50 retrieval weight could not compete with 0-1 recency.
+            position = 1.0 / (index + 1.0) if retrieval_ordered else 1.0
             ts = int(item.get("last_accessed_at") or item.get("created_at") or 0)
             age = max(0, now - ts) if ts else RECENCY_HALF_LIFE_MS * 4
             recency = 0.5 ** (age / float(RECENCY_HALF_LIFE_MS))
@@ -1390,9 +1396,10 @@ JSON:"""
         top_k: int,
         *,
         touch: bool = True,
+        retrieval_ordered: bool = True,
     ) -> List[dict]:
         rows = self._annotate_conflicts(rows)
-        rows = self._rank_with_recency(rows)
+        rows = self._rank_with_recency(rows, retrieval_ordered=retrieval_ordered)
         rows = rows[:top_k]
         if touch:
             try:
@@ -1459,7 +1466,9 @@ JSON:"""
                 must + [{"fm_contains": {"column_id": 2, "pattern": query}}], fetch_k
             )
             rows = self._filter_project_entity(rows, project, entity)
-            return self._finalize_results(rows, top_k, touch=touch)
+            return self._finalize_results(
+                rows, top_k, touch=touch, retrieval_ordered=False
+            )
         payload = {
             "table": TABLE_NAME,
             "must": must,
@@ -1492,13 +1501,17 @@ JSON:"""
                         fetch_k,
                     )
                     rows = self._filter_project_entity(rows, project, entity)
-                    return self._finalize_results(rows, top_k, touch=touch)
+                    return self._finalize_results(
+                        rows, top_k, touch=touch, retrieval_ordered=False
+                    )
             else:
                 rows = self._daemon_query(
                     must + [{"fm_contains": {"column_id": 2, "pattern": query}}], fetch_k
                 )
                 rows = self._filter_project_entity(rows, project, entity)
-                return self._finalize_results(rows, top_k, touch=touch)
+                return self._finalize_results(
+                    rows, top_k, touch=touch, retrieval_ordered=False
+                )
         rows = self._rows_from_result(
             [self._cells_from_http(hit["cells"]) for hit in result["hits"]]
         )
@@ -1592,7 +1605,9 @@ JSON:"""
             rows = self._filter_project_entity(
                 self._rows_from_result(result), project, entity
             )
-            return self._finalize_results(rows, top_k, touch=touch)
+            return self._finalize_results(
+                rows, top_k, touch=touch, retrieval_ordered=False
+            )
 
         rerank = None
         if embedding and len(embedding) == self._dim:
@@ -1655,7 +1670,9 @@ JSON:"""
             rows = self._filter_project_entity(
                 self._rows_from_result(result), project, entity
             )
-            return self._finalize_results(rows, top_k, touch=touch)
+            return self._finalize_results(
+                rows, top_k, touch=touch, retrieval_ordered=False
+            )
 
     def _rows_from_result(self, result) -> List[dict]:
         rows = []
