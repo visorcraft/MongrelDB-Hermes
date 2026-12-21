@@ -12,38 +12,38 @@ import urllib.request
 from pathlib import Path
 
 
-VERSION = "0.70.3"
+VERSION = "0.70.4"
 KEY_FILENAME = "mongreldb_hermes.key"
 RELEASE_BASE = f"https://github.com/visorcraft/MongrelDB/releases/download/v{VERSION}"
 
 _ASSETS = {
     "linux-x64-gnu": {
-        "native": ("mongreldb-native-linux-x64-gnu.tar.gz", "42a736eb3f814765d5de800eec4cacd84788860d9cbc58dff7eaa0e69e76e02b"),
-        "server": ("mongreldb-server-linux-x64", "04ebdedf3da0996b7457bbb0f51ce6bf42db4eacfc1e989b96b4b5c6675a650a"),
+        "native": ("mongreldb-native-linux-x64-gnu.tar.gz", "a6991b80a9f8f05b2e824bf27963a2307a220dd600603f5914bcee05c7b4ea3e"),
+        "server": ("mongreldb-server-linux-x64", "f7f90e078e9e37fba05af9867716f9b3c702e65c6fdcf4d118b7e252a3f82bc9"),
         "library_member": "mongreldb-native/lib/libmongreldb.so",
         "library_name": "libmongreldb.so",
     },
     "linux-x64-musl": {
-        "native": ("mongreldb-native-linux-x64-musl.tar.gz", "a0e6c4e6715ba406545d8d121e96158a6d7509875df8359d825cd4bd271bef12"),
-        "server": ("mongreldb-server-linux-x64-musl", "7a05f9c7dfc36219cb398e1ede8eff6f9737c8f3ddce64a442f188b23886a91d"),
+        "native": ("mongreldb-native-linux-x64-musl.tar.gz", "995e21886b419ce8492da8e3fe092c43fa4af8a1739967d3979aa0fec9cbf12c"),
+        "server": ("mongreldb-server-linux-x64-musl", "be4c5c27b778b28c27b2613a6cc7bb445d32cbfeed585555100862648c9fc6f1"),
         "library_member": "mongreldb-native/lib/libmongreldb.so",
         "library_name": "libmongreldb.so",
     },
     "linux-arm64-gnu": {
-        "native": ("mongreldb-native-linux-arm64-gnu.tar.gz", "5634f2f818228ecc6d5fc1f3349c0d01c76e87552d25c73fefbb72f930b35f89"),
-        "server": ("mongreldb-server-linux-arm64", "0b627d63435b9e2622db8ac9b04c6c5d319636558b939e9c0327c57bf142c279"),
+        "native": ("mongreldb-native-linux-arm64-gnu.tar.gz", "1f4d91058c3ed6c58f1887016d960ce174883f87b92e98e1f625b6d394921465"),
+        "server": ("mongreldb-server-linux-arm64", "cf87dd87c9b5f5935a1dfc726cefe8f9081650dcd56204e79cff5a139673f079"),
         "library_member": "mongreldb-native/lib/libmongreldb.so",
         "library_name": "libmongreldb.so",
     },
     "darwin-arm64": {
-        "native": ("mongreldb-native-darwin-arm64.tar.gz", "2e6009c38d84392a56ebd00910ff70b936abb65af8f46bcf45954923c86859e7"),
-        "server": ("mongreldb-server-darwin-arm64", "9f746a33960429a38540ff17c428f405c60b5635e3ef7d5b8ad11d074fa9100d"),
+        "native": ("mongreldb-native-darwin-arm64.tar.gz", "f9e262b3cd2b0a3bd4ef2b78c7e283b83d050dea0fee0cb3f5ae005c1d801368"),
+        "server": ("mongreldb-server-darwin-arm64", "2508298966424de1685990cffa28c09870b46eeebb8f047e54d6c039b674d9a8"),
         "library_member": "mongreldb-native/lib/libmongreldb.dylib",
         "library_name": "libmongreldb.dylib",
     },
     "darwin-x64": {
-        "native": ("mongreldb-native-darwin-x64.tar.gz", "77229f449b3aedb92f542c9c17287efb33ee550a5dc82a793d839dc6ee04110f"),
-        "server": ("mongreldb-server-darwin-universal", "65894105e14835d4b859b175ef35bb8e7174c45fe91633036d4e068bfef35168"),
+        "native": ("mongreldb-native-darwin-x64.tar.gz", "c152296ce84fa07340a2142d84283b551152b61320c3815a1b2ea70a2a4bfd10"),
+        "server": ("mongreldb-server-darwin-universal", "8b2e80364f4caf94cfc05e5a85589d42a7fff1747d955e79ff35445eb700ca17"),
         "library_member": "mongreldb-native/lib/libmongreldb.dylib",
         "library_name": "libmongreldb.dylib",
     },
